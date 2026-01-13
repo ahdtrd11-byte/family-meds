@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة أدوية العائلة</title>
+  <link rel="stylesheet" href="styles.css" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#3498db" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+
+</head>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(console.error);
+    });
+  }
+</script>
+
+<body>
+
+  <div id="login-screen" class="screen">
+    <div class="login-card">
+      <h1>إدارة أدوية العائلة</h1>
+      <p>اختر وضع الدخول للتجربة:</p>
+      <button onclick="auth.login('admin')">دخول كمشرف (Admin)</button>
+      <button onclick="auth.login('viewer')" class="btn-secondary">دخول كمشاهد (Viewer)</button>
+    </div>
+  </div>
+
+  <div id="main-dashboard" class="screen hidden">
+    <header class="main-header no-print">
+      <div class="user-info">
+        <span id="role-badge" class="badge"></span>
+        <span id="user-display-name"></span>
+        <button onclick="auth.logout()" class="btn-sm btn-danger">خروج</button>
+      </div>
+      <h2 id="family-name-display">اسم العائلة</h2>
+    </header>
+
+    <nav class="main-nav no-print">
+      <button onclick="ui.showSection('patients-section')">المرضى</button>
+      <!-- اجعلها admin-only لتكون واضحة بصريًا، وJS أيضًا سيخفيها عن Viewer -->
+      <button id="nav-members" class="admin-only" onclick="ui.showSection('members-section')">المشرفين</button>
+    </nav>
+
+    <main id="main-content">
+
+      <section id="patients-section" class="content-section">
+        <div class="section-header">
+          <h3>قائمة المرضى</h3>
+          <button class="admin-only" onclick="ui.openModal('ADD_PATIENT')">إضافة مريض +</button>
+        </div>
+        <div id="patients-list" class="grid-container"></div>
+      </section>
+
+      <section id="members-section" class="content-section hidden">
+        <div class="section-header">
+          <h3>إدارة الأعضاء</h3>
+          <button class="admin-only" onclick="ui.openModal('ADD_MEMBER')">إضافة عضو +</button>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>الجوال</th>
+                <th>الدور</th>
+                <th>الحالة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="members-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="patient-detail-section" class="content-section hidden">
+        <button onclick="ui.showSection('patients-section')" class="btn-back no-print">← عودة</button>
+        <div id="patient-header"></div>
+
+        <div class="tabs no-print">
+          <button class="tab-btn active" onclick="ui.switchTab(event, 'tab-meds')">الأدوية</button>
+          <button class="tab-btn" onclick="ui.switchTab(event, 'tab-health')">الحالات الصحية</button>
+          <button class="tab-btn" onclick="ui.switchTab(event, 'tab-reports')">التقارير</button>
+        </div>
+
+        <div id="tab-meds" class="tab-content active">
+          <div class="section-header no-print">
+            <h4>الأدوية الحالية</h4>
+            <button class="admin-only btn-sm" onclick="ui.openModal('ADD_MED')">إضافة دواء +</button>
+          </div>
+          <div id="meds-list" class="grid-container"></div>
+        </div>
+
+        <div id="tab-health" class="tab-content">
+          <div class="section-header no-print">
+            <h4>السجل الصحي</h4>
+            <!-- اجعلها admin-only بصريًا (وJS يمنع أيضًا) -->
+            <button class="btn-sm admin-only" onclick="ui.openModal('ADD_HEALTH')">إضافة حالة +</button>
+          </div>
+          <div id="health-list"></div>
+        </div>
+
+        <div id="tab-reports" class="tab-content">
+          <div class="report-actions no-print">
+            <button onclick="window.print()">طباعة التقرير 🖨️</button>
+            <button class="btn-secondary" onclick="ui.copyReportAsText()">نسخ التقرير كنص 📋</button>
+          </div>
+          <div id="printable-report" class="print-container"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="modal-overlay" class="modal-overlay hidden" onclick="ui.closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="modal-title"></h3>
+        <button onclick="ui.closeModal()" class="close-x">&times;</button>
+      </div>
+
+      <form id="modal-form" onsubmit="ui.handleFormSubmit(event)">
+        <div id="modal-body"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="ui.closeModal()">إلغاء</button>
+          <button type="submit" id="btn-save">حفظ البيانات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
